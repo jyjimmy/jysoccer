@@ -11,8 +11,8 @@ const input = new InputManager();
 const renderer = new PitchRenderer3D($('gameCanvas'), $('overlayCanvas'), $('radarCanvas'));
 
 let screen = 'MENU'; // MENU | PLAYING | PAUSED | HALFTIME | FULLTIME
-let homeIdx = 0; // 赤港
-let awayIdx = 1; // 蓝崖
+let homeIdx = 1; // 皇家马德里 (主队 · 1P 玩家控制)
+let awayIdx = 0; // 赤港 (客队 · COM)
 
 const engine = new MatchEngine(sound, (evt) => {
   if (screen === 'MENU') {
