@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>绿茵十一人 · Pitch Eleven 3D</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Full-viewport Three.js 3D stadium canvas + screen-space HUD overlay canvas -->
+  <canvas id="gameCanvas"></canvas>
+  <canvas id="overlayCanvas"></canvas>
+
+  <!-- In-Game Broadcast HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top-Left Scorebug -->
+    <div class="scorebug">
+      <div class="sb-clock">
+        <span id="hudHalf">1ST</span>
+        <strong id="hudClock">00:00</strong>
+      </div>
+      <div class="sb-team">
+        <span id="hudHomeSwatch" class="sb-swatch"></span>
+        <span id="hudHomeName" class="sb-name">赤港</span>
+      </div>
+      <div class="sb-score">
+        <span id="hudHomeScore">0</span>
+        <span class="sb-sep">-</span>
+        <span id="hudAwayScore">0</span>
+      </div>
+      <div class="sb-team">
+        <span id="hudAwayName" class="sb-name">蓝崖</span>
+        <span id="hudAwaySwatch" class="sb-swatch"></span>
+      </div>
+    </div>
+
+    <!-- Top-Right Quick Controls + Telemetry -->
+    <div class="hud-top-right">
+      <div class="hud-tools">
+        <button id="btnZoom" class="tool-btn" title="切换镜头 (V)">转播</button>
+        <button id="btnMute" class="tool-btn" title="音效开关 (M)">音效 开</button>
+        <button id="btnFullscreen" class="tool-btn" title="全屏 (F)">全屏</button>
+        <button id="btnPause" class="tool-btn primary-mini" title="暂停 (Esc / Space)">暂停</button>
+      </div>
+      <div id="telemetryToast" class="telemetry-toast hidden"></div>
+    </div>
+
+    <!-- Center Event Banner -->
+    <div id="eventBanner" class="event-banner hidden">
+      <div id="bannerTitle" class="banner-title">KICK OFF</div>
+      <div id="bannerSub" class="banner-sub"></div>
+    </div>
+
+    <!-- Bottom HUD Strip -->
+    <div class="hud-bottom">
+      <!-- Home Player Bar (1P) -->
+      <div class="player-bar home-bar">
+        <div id="hudP1Color" class="pb-stripe"></div>
+        <div class="pb-body">
+          <div class="pb-row">
+            <span id="hudP1Pos" class="pos-pill pos-FW">FW</span>
+            <span id="hudP1Num" class="pb-num">9</span>
+            <span id="hudP1Name" class="pb-name">瓦尔蒙</span>
+          </div>
+          <div class="stamina-track">
+            <div id="hudP1Stamina" class="stamina-fill" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Tactical Radar + Mentality -->
+      <div class="radar-wrap">
+        <button id="btnMentality" class="mentality-badge" title="切换攻防等级 (Z)">
+          <span class="m-label">攻防</span>
+          <span id="hudMentality" class="m-val">平衡</span>
+        </button>
+        <canvas id="radarCanvas" width="196" height="126"></canvas>
+      </div>
+
+      <!-- Away Player Bar (COM) -->
+      <div class="player-bar away-bar">
+        <div class="pb-body align-right">
+          <div class="pb-row row-right">
+            <span id="hudP2Name" class="pb-name">莱昂</span>
+            <span id="hudP2Num" class="pb-num">9</span>
+            <span id="hudP2Pos" class="pos-pill pos-FW">FW</span>
+          </div>
+          <div class="stamina-track">
+            <div id="hudP2Stamina" class="stamina-fill" style="width: 100%"></div>
+          </div>
+        </div>
+        <div id="hudP2Color" class="pb-stripe"></div>
+      </div>
+    </div>
+
+    <!-- Compact key hint strip -->
+    <div class="hud-keyhint">
+      方向键移动 · <span>X</span>短传/逼抢 · <span>A</span>射门/抢断 · <span>C+A</span>搓射 · <span>Q+A</span>挑射 · <span>D</span>长传/铲球 · <span>W</span>直塞 · <span>E</span>加速 · <span>V</span>镜头
+    </div>
+  </div>
+
+  <!-- Main Menu Overlay over live AI-vs-AI background match -->
+  <div id="menuOverlay" class="overlay">
+    <div class="menu-shell">
+      <div class="brand-header">
+        <div class="brand-badge">
+          <span class="badge-num">11</span>
+        </div>
+        <div class="brand-titles">
+          <h1>绿茵十一人</h1>
+          <div class="brand-sub">PITCH ELEVEN · MATCH EDITION</div>
+        </div>
+      </div>
+
+      <div class="menu-grid">
+        <!-- Team Matchup Card -->
+        <div class="glass-card matchup-card">
+          <div class="card-heading">比赛对阵 <span>MATCHUP</span></div>
+          <div class="teams-row">
+            <div class="team-picker">
+              <div class="picker-role role-home">主队 · 1P</div>
+              <div class="picker-ctrl">
+                <button id="homePrev" class="arrow-btn" aria-label="上一支主队">◀</button>
+                <div class="team-info">
+                  <div id="homeBadge" class="club-crest">RDH</div>
+                  <div id="homeName" class="club-name">赤港</div>
+                  <div id="homeStars" class="club-stars">★★★★½</div>
+                </div>
+                <button id="homeNext" class="arrow-btn" aria-label="下一支主队">▶</button>
+              </div>
+              <div class="picker-meta">
+                <span id="homeStadium">赤港海湾球场</span>
+                <select id="homeFormation" class="mini-select" aria-label="主队阵型">
+                  <option value="4-4-2">4-4-2 经典平行</option>
+                  <option value="4-3-3">4-3-3 边路突击</option>
+                  <option value="3-5-2">3-5-2 中场压制</option>
+                  <option value="4-2-3-1">4-2-3-1 现代控球</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="vs-divider">VS</div>
+
+            <div class="team-picker">
+              <div class="picker-role role-away">客队 · COM</div>
+              <div class="picker-ctrl">
+                <button id="awayPrev" class="arrow-btn" aria-label="上一支客队">◀</button>
+                <div class="team-info">
+                  <div id="awayBadge" class="club-crest">AZC</div>
+                  <div id="awayName" class="club-name">蓝崖</div>
+                  <div id="awayStars" class="club-stars">★★★★☆</div>
+                </div>
+                <button id="awayNext" class="arrow-btn" aria-label="下一支客队">▶</button>
+              </div>
+              <div class="picker-meta">
+                <span id="awayStadium">蓝崖云顶体育场</span>
+                <select id="awayFormation" class="mini-select" aria-label="客队阵型">
+                  <option value="4-3-3">4-3-3 边路突击</option>
+                  <option value="4-4-2">4-4-2 经典平行</option>
+                  <option value="3-5-2">3-5-2 中场压制</option>
+                  <option value="4-2-3-1">4-2-3-1 现代控球</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <label class="setting-item">
+              <span>比赛时长</span>
+              <select id="selDuration" class="mini-select">
+                <option value="2">2 分钟</option>
+                <option value="3" selected>3 分钟</option>
+                <option value="5">5 分钟</option>
+              </select>
+            </label>
+            <label class="setting-item">
+              <span>电脑难度</span>
+              <select id="selDifficulty" class="mini-select">
+                <option value="amateur">业余 AMATEUR</option>
+                <option value="pro" selected>职业 PRO</option>
+                <option value="legend">传奇 LEGEND</option>
+              </select>
+            </label>
+            <label class="setting-item">
+              <span>球场灯光</span>
+              <select id="selLighting" class="mini-select">
+                <option value="night" selected>夜场 NIGHT</option>
+                <option value="day">日场 DAY</option>
+              </select>
+            </label>
+            <label class="setting-item">
+              <span>比赛模式</span>
+              <select id="selMode" class="mini-select">
+                <option value="pvc" selected>玩家 对 电脑</option>
+                <option value="spectate">AI 观战演示</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <!-- Actions & Controls Reference -->
+        <div class="glass-card actions-card">
+          <button id="btnKickOff" class="menu-btn featured">
+            <span class="btn-zh">开始比赛</span>
+            <span class="btn-en">KICK OFF</span>
+          </button>
+          <button id="btnSpectateQuick" class="menu-btn">
+            <span class="btn-zh">快速观战</span>
+            <span class="btn-en">WATCH AI MATCH</span>
+          </button>
+
+          <div class="controls-box">
+            <div class="controls-title">操作说明 <span>CONTROLS</span></div>
+            <div class="ctrl-grid">
+              <div><kbd>↑↓←→</kbd> 移动 / 瞄准</div>
+              <div><kbd>X</kbd> / <kbd>J</kbd> 短传 / 逼抢</div>
+              <div><kbd>A</kbd> / <kbd>K</kbd> 射门(蓄力) / 抢断</div>
+              <div><kbd>D</kbd> / <kbd>L</kbd> 长传·传中 / 铲球</div>
+              <div><kbd>W</kbd> / <kbd>I</kbd> 直塞 / 门将出击</div>
+              <div><kbd>E</kbd> / <kbd>Shift</kbd> 加速冲刺</div>
+              <div><kbd>Q</kbd> / <kbd>Tab</kbd> 切换球员</div>
+              <div><kbd>C</kbd>+<kbd>A</kbd> 搓射 / <kbd>Q</kbd>+<kbd>A</kbd> 挑射</div>
+              <div><kbd>V</kbd> 切换镜头 (转播/近/远)</div>
+              <div><kbd>Space</kbd> / <kbd>Esc</kbd> 暂停</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-footer">
+        支持键盘与手柄 · 按 <span>Enter</span> 或点击「开始比赛」立刻开球
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="glass-card modal-card">
+      <div class="modal-title">比赛暂停 <span>PAUSED</span></div>
+      <div class="modal-actions">
+        <button id="btnResume" class="menu-btn featured">
+          <span class="btn-zh">继续比赛</span>
+          <span class="btn-en">RESUME</span>
+        </button>
+        <div class="modal-inline">
+          <label for="pauseFormation">主队阵型</label>
+          <select id="pauseFormation" class="mini-select">
+            <option value="4-4-2">4-4-2 经典平行</option>
+            <option value="4-3-3">4-3-3 边路突击</option>
+            <option value="3-5-2">3-5-2 中场压制</option>
+            <option value="4-2-3-1">4-2-3-1 现代控球</option>
+          </select>
+        </div>
+        <button id="btnRestart" class="menu-btn">
+          <span class="btn-zh">重新开赛</span>
+          <span class="btn-en">RESTART</span>
+        </button>
+        <button id="btnQuit" class="menu-btn">
+          <span class="btn-zh">返回主菜单</span>
+          <span class="btn-en">QUIT TO MENU</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Half-Time / Full-Time Stats Modal -->
+  <div id="statsOverlay" class="overlay hidden">
+    <div class="glass-card modal-card stats-card">
+      <div id="statsHeading" class="modal-title">半场结束 <span>HALF TIME</span></div>
+      <div class="stats-scoreboard">
+        <div class="ss-side">
+          <span id="stHomeSwatch" class="sb-swatch"></span>
+          <span id="stHomeName">赤港</span>
+        </div>
+        <div class="ss-score">
+          <span id="stHomeScore">0</span>
+          <span>-</span>
+          <span id="stAwayScore">0</span>
+        </div>
+        <div class="ss-side">
+          <span id="stAwayName">蓝崖</span>
+          <span id="stAwaySwatch" class="sb-swatch"></span>
+        </div>
+      </div>
+
+      <div id="statsScorers" class="stats-scorers"></div>
+
+      <div class="stats-table">
+        <div class="st-row">
+          <strong id="stPossH">50%</strong>
+          <span>控球率</span>
+          <strong id="stPossA">50%</strong>
+        </div>
+        <div class="st-row">
+          <strong id="stShotsH">0</strong>
+          <span>射门</span>
+          <strong id="stShotsA">0</strong>
+        </div>
+        <div class="st-row">
+          <strong id="stOnTargetH">0</strong>
+          <span>射正</span>
+          <strong id="stOnTargetA">0</strong>
+        </div>
+        <div class="st-row">
+          <strong id="stPassesH">0</strong>
+          <span>传球</span>
+          <strong id="stPassesA">0</strong>
+        </div>
+        <div class="st-row">
+          <strong id="stTacklesH">0</strong>
+          <span>抢断</span>
+          <strong id="stTacklesA">0</strong>
+        </div>
+        <div class="st-row">
+          <strong id="stCornersH">0</strong>
+          <span>角球</span>
+          <strong id="stCornersA">0</strong>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btnStatsPrimary" class="menu-btn featured">
+          <span id="stPrimaryZh" class="btn-zh">开始下半场</span>
+          <span id="stPrimaryEn" class="btn-en">SECOND HALF</span>
+        </button>
+        <button id="btnStatsMenu" class="menu-btn">
+          <span class="btn-zh">返回主菜单</span>
+          <span class="btn-en">MAIN MENU</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
