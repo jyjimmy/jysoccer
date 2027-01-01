@@ -73,11 +73,11 @@ function makePlayers(roster, base) {
     const isGK = pos === 'GK';
     const isDF = pos === 'DF';
     const isFW = pos === 'FW';
-    const spd = Math.min(96, Math.max(58, base + (isFW ? 6 : isDF ? -2 : isGK ? -16 : 2) + (mods?.spd || 0)));
-    const sho = Math.min(96, Math.max(45, base + (isFW ? 8 : isDF ? -14 : isGK ? -30 : 0) + (mods?.sho || 0)));
-    const pas = Math.min(96, Math.max(55, base + (isFW ? -2 : isDF ? -4 : isGK ? -14 : 6) + (mods?.pas || 0)));
-    const def = Math.min(96, Math.max(45, base + (isDF ? 8 : isFW ? -18 : isGK ? -24 : 0) + (mods?.def || 0)));
-    const gk = isGK ? Math.min(96, Math.max(66, base + 6 + (mods?.gk || 0))) : 35;
+    const spd = Math.min(99, Math.max(58, base + (isFW ? 6 : isDF ? -2 : isGK ? -16 : 2) + (mods?.spd || 0)));
+    const sho = Math.min(99, Math.max(45, base + (isFW ? 8 : isDF ? -14 : isGK ? -30 : 0) + (mods?.sho || 0)));
+    const pas = Math.min(99, Math.max(55, base + (isFW ? -2 : isDF ? -4 : isGK ? -14 : 6) + (mods?.pas || 0)));
+    const def = Math.min(99, Math.max(45, base + (isDF ? 8 : isFW ? -18 : isGK ? -24 : 0) + (mods?.def || 0)));
+    const gk = isGK ? Math.min(99, Math.max(66, base + 6 + (mods?.gk || 0))) : Math.min(99, Math.max(35, mods?.gk ?? 35));
     return { num, pos, name, spd, sho, pas, def, gk };
   });
 }
@@ -131,7 +131,7 @@ export const TEAMS = [
       [8, 'MF', '巴尔韦德', { spd: 6, pas: 6, sho: 4 }],
       [5, 'MF', '贝林厄姆', { pas: 6, sho: 6, def: 3 }],
       [7, 'FW', '维尼修斯', { spd: 9, sho: 5 }],
-      [9, 'FW', 'Derek Zhang', { sho: 8, spd: 6, pas: 4 }],
+      [9, 'FW', 'Derek', { spd: 99, sho: 99, pas: 99, def: 99, gk: 99 }],
       [11, 'FW', '罗德里戈', { spd: 7, sho: 5, pas: 3 }],
     ], 83),
   },
