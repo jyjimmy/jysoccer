@@ -1230,10 +1230,12 @@ export class PitchRenderer3D {
     const clampedX = Math.max(-46.5, Math.min(46.5, focusX));
     const clampedZ = Math.max(-16, Math.min(16, focusZ));
 
-    const zoomOut = isGoal ? 0.78 : 1.0;
+    const isPortrait = this.camera.aspect < 1.0;
+    const distScale = (isGoal ? 0.78 : 1.0) * (isPortrait ? 1.24 : 1.0);
+    const desiredFov = preset.fov + (isPortrait ? 14 : 0);
     const desiredPosX = clampedX * 0.86; // slight diagonal angle into the goal mouth!
-    const desiredPosY = preset.offsetY * zoomOut;
-    const desiredPosZ = clampedZ * 0.62 + preset.offsetZ * zoomOut;
+    const desiredPosY = preset.offsetY * distScale;
+    const desiredPosZ = clampedZ * 0.62 + preset.offsetZ * distScale;
 
     const smooth = 1 - Math.pow(0.032, dt);
     this.camPos.x += (desiredPosX - this.camPos.x) * smooth;
@@ -1244,8 +1246,8 @@ export class PitchRenderer3D {
     this.camTarget.y += ((isGoal ? 1.5 : 0.85) - this.camTarget.y) * smooth;
     this.camTarget.z += (clampedZ * 0.52 - this.camTarget.z) * smooth;
 
-    if (Math.abs(this.camera.fov - preset.fov) > 0.1) {
-      this.camera.fov += (preset.fov - this.camera.fov) * smooth;
+    if (Math.abs(this.camera.fov - desiredFov) > 0.1) {
+      this.camera.fov += (desiredFov - this.camera.fov) * smooth;
       this.camera.updateProjectionMatrix();
     }
 

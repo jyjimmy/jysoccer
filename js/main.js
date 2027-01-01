@@ -193,6 +193,15 @@ function syncHUD() {
   const mentLabels = { '-1': '防守', 0: '平衡', 1: '进攻' };
   $('hudMentality').textContent = mentLabels[engine.mentality] || '平衡';
 
+  // Dynamic mobile touch button labels (attack vs defense)
+  if (touchEnabled) {
+    const attacking = engine.ballOwner && engine.ballOwner.team === 'home';
+    $('tbShoot').textContent = attacking ? '射门' : '上抢';
+    $('tbPass').textContent = attacking ? '短传' : '逼抢';
+    $('tbLong').textContent = attacking ? '长传' : '滑铲';
+    $('tbThrough').textContent = attacking ? '直塞' : '出击';
+  }
+
   // Telemetry toast
   const toast = $('telemetryToast');
   if (engine.telemetry && engine.telemetry.timer > 0) {
@@ -290,6 +299,130 @@ $('btnStatsPrimary').addEventListener('click', () => {
 });
 $('btnStatsMenu').addEventListener('click', goToMenu);
 
+// Mobile Touch Detection & Multi-Touch Virtual Controls
+const isTouchDevice = () =>
+  window.matchMedia?.('(pointer: coarse)').matches ||
+  'ontouchstart' in window ||
+  navigator.maxTouchPoints > 0;
+
+let touchEnabled = isTouchDevice();
+
+function applyTouchUI() {
+  const controls = $('touchControls');
+  const hud = $('hud');
+  const btn = $('btnTouch');
+  if (touchEnabled) {
+    controls.classList.remove('hidden');
+    hud.classList.add('has-touch');
+    btn.textContent = '触控 开';
+  } else {
+    controls.classList.add('hidden');
+    hud.classList.remove('has-touch');
+    btn.textContent = '触控 关';
+    input.setTouchMove(0, 0);
+  }
+}
+applyTouchUI();
+
+$('btnTouch').addEventListener('click', () => {
+  touchEnabled = !touchEnabled;
+  applyTouchUI();
+});
+
+// Auto-enable touch controls on first real touch gesture
+window.addEventListener('touchstart', () => {
+  sound.unlock();
+  if (!touchEnabled) {
+    touchEnabled = true;
+    applyTouchUI();
+  }
+}, { passive: true, once: true });
+
+// Unlock Web Audio on first pointer interaction (iOS Safari / Android Chrome)
+window.addEventListener('pointerdown', () => sound.unlock(), { passive: true, once: true });
+
+// Virtual analog joystick (independent pointerId for true multi-touch)
+const joyZone = $('joyZone');
+const joyBase = $('joyBase');
+const joyKnob = $('joyKnob');
+let joyPointerId = null;
+
+function updateJoystick(clientX, clientY) {
+  const rect = joyBase.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const maxR = rect.width * 0.42;
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) {
+    dx = (dx / dist) * maxR;
+    dy = (dy / dist) * maxR;
+  }
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  input.setTouchMove(dx / maxR, dy / maxR);
+}
+
+function resetJoystick() {
+  joyPointerId = null;
+  joyKnob.style.transform = 'translate(0px, 0px)';
+  input.setTouchMove(0, 0);
+}
+
+joyZone.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  sound.unlock();
+  if (joyPointerId !== null) return;
+  joyPointerId = e.pointerId;
+  joyZone.setPointerCapture?.(e.pointerId);
+  updateJoystick(e.clientX, e.clientY);
+});
+joyZone.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== joyPointerId) return;
+  e.preventDefault();
+  updateJoystick(e.clientX, e.clientY);
+});
+joyZone.addEventListener('pointerup', (e) => {
+  if (e.pointerId === joyPointerId) resetJoystick();
+});
+joyZone.addEventListener('pointercancel', (e) => {
+  if (e.pointerId === joyPointerId) resetJoystick();
+});
+
+// Multi-touch action buttons
+const activeBtnPointers = new Map(); // pointerId -> { btn, action }
+document.querySelectorAll('.touch-btn[data-action]').forEach((btn) => {
+  const action = btn.dataset.action;
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    sound.unlock();
+    activeBtnPointers.set(e.pointerId, { btn, action });
+    btn.classList.add('active');
+    btn.setPointerCapture?.(e.pointerId);
+    input.setVirtualAction(action, true);
+  });
+  const release = (e) => {
+    const info = activeBtnPointers.get(e.pointerId);
+    if (!info) return;
+    activeBtnPointers.delete(e.pointerId);
+    info.btn.classList.remove('active');
+    input.setVirtualAction(info.action, false);
+  };
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+});
+
+// Global safety cleanup against stuck virtual buttons
+window.addEventListener('pointerup', (e) => {
+  if (e.pointerId === joyPointerId) resetJoystick();
+  const info = activeBtnPointers.get(e.pointerId);
+  if (info) {
+    activeBtnPointers.delete(e.pointerId);
+    info.btn.classList.remove('active');
+    input.setVirtualAction(info.action, false);
+  }
+});
+
 // Quick Enter key to start from Menu
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Enter' && screen === 'MENU') {
@@ -299,6 +432,9 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('resize', () => renderer.resize());
+window.addEventListener('orientationchange', () => {
+  setTimeout(() => renderer.resize(), 180);
+});
 
 // Initialize
 updateMenuTeamsUI();

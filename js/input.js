@@ -37,6 +37,7 @@ export class InputManager {
     this.justPressed = new Set();
     this.justReleased = new Set();
     this.releasedPower = {};
+    this.touchMove = { x: 0, y: 0 };
     this.charge = {
       shoot: 0,
       long: 0,
@@ -72,6 +73,8 @@ export class InputManager {
 
     this.onBlur = () => {
       this.down.clear();
+      this.touchMove.x = 0;
+      this.touchMove.y = 0;
       this.charge.shoot = 0;
       this.charge.long = 0;
       this.charge.pass = 0;
@@ -101,6 +104,27 @@ export class InputManager {
     });
   }
 
+  setTouchMove(x, y) {
+    this.touchMove.x = Math.max(-1, Math.min(1, x));
+    this.touchMove.y = Math.max(-1, Math.min(1, y));
+  }
+
+  setVirtualAction(action, isDown) {
+    if (isDown) {
+      if (!this.down.has(action)) {
+        this.down.add(action);
+        this.justPressed.add(action);
+      }
+    } else if (this.down.has(action)) {
+      this.down.delete(action);
+      this.justReleased.add(action);
+      if (action in this.charge) {
+        this.releasedPower[action] = Math.max(0.12, this.charge[action]);
+        this.charge[action] = 0;
+      }
+    }
+  }
+
   getMoveVector() {
     let x = 0;
     let y = 0;
@@ -108,6 +132,12 @@ export class InputManager {
     if (this.down.has('right')) x += 1;
     if (this.down.has('up')) y -= 1;
     if (this.down.has('down')) y += 1;
+
+    // Virtual touch joystick
+    if (Math.hypot(this.touchMove.x, this.touchMove.y) > 0.08) {
+      x = this.touchMove.x;
+      y = this.touchMove.y;
+    }
 
     // Optional gamepad left stick support
     const gp = this.pollGamepad();

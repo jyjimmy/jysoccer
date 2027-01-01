@@ -2,7 +2,10 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>绿茵十一人 · Pitch Eleven 3D</title>
   <link rel="stylesheet" href="css/style.css" />
   <script type="importmap">
@@ -36,7 +39,7 @@
         <span id="hudAwayScore">0</span>
       </div>
       <div class="sb-team">
-        <span id="hudAwayName" class="sb-name">蓝崖</span>
+        <span id="hudAwayName" class="sb-name">皇家马德里</span>
         <span id="hudAwaySwatch" class="sb-swatch"></span>
       </div>
     </div>
@@ -44,6 +47,7 @@
     <!-- Top-Right Quick Controls + Telemetry -->
     <div class="hud-top-right">
       <div class="hud-tools">
+        <button id="btnTouch" class="tool-btn" title="触控摇杆开关">触控</button>
         <button id="btnZoom" class="tool-btn" title="切换镜头 (V)">转播</button>
         <button id="btnMute" class="tool-btn" title="音效开关 (M)">音效 开</button>
         <button id="btnFullscreen" class="tool-btn" title="全屏 (F)">全屏</button>
@@ -88,7 +92,7 @@
       <div class="player-bar away-bar">
         <div class="pb-body align-right">
           <div class="pb-row row-right">
-            <span id="hudP2Name" class="pb-name">莱昂</span>
+            <span id="hudP2Name" class="pb-name">Derek Zhang</span>
             <span id="hudP2Num" class="pb-num">9</span>
             <span id="hudP2Pos" class="pos-pill pos-FW">FW</span>
           </div>
@@ -100,9 +104,32 @@
       </div>
     </div>
 
-    <!-- Compact key hint strip -->
+    <!-- Compact key hint strip (desktop) -->
     <div class="hud-keyhint">
       方向键移动 · <span>X</span>短传/逼抢 · <span>A</span>射门/抢断 · <span>C+A</span>搓射 · <span>Q+A</span>挑射 · <span>D</span>长传/铲球 · <span>W</span>直塞 · <span>E</span>加速 · <span>V</span>镜头
+    </div>
+
+    <!-- Mobile Multi-Touch Virtual Joystick & Action Buttons -->
+    <div id="touchControls" class="touch-controls hidden">
+      <div id="joyZone" class="joy-zone" aria-label="移动摇杆">
+        <div id="joyBase" class="joy-base">
+          <div id="joyKnob" class="joy-knob"></div>
+        </div>
+      </div>
+
+      <div class="touch-actions">
+        <div class="touch-pills">
+          <button type="button" class="touch-btn touch-pill" data-action="switch">切人</button>
+          <button type="button" class="touch-btn touch-pill" data-action="finesse">搓射</button>
+        </div>
+        <div class="touch-cluster">
+          <button type="button" class="touch-btn btn-through" data-action="through" id="tbThrough">直塞</button>
+          <button type="button" class="touch-btn btn-long" data-action="long" id="tbLong">长传</button>
+          <button type="button" class="touch-btn btn-pass" data-action="pass" id="tbPass">短传</button>
+          <button type="button" class="touch-btn btn-sprint" data-action="sprint" id="tbSprint">加速</button>
+          <button type="button" class="touch-btn btn-shoot" data-action="shoot" id="tbShoot">射门</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -154,14 +181,14 @@
               <div class="picker-ctrl">
                 <button id="awayPrev" class="arrow-btn" aria-label="上一支客队">◀</button>
                 <div class="team-info">
-                  <div id="awayBadge" class="club-crest">AZC</div>
-                  <div id="awayName" class="club-name">蓝崖</div>
-                  <div id="awayStars" class="club-stars">★★★★☆</div>
+                  <div id="awayBadge" class="club-crest">RMA</div>
+                  <div id="awayName" class="club-name">皇家马德里</div>
+                  <div id="awayStars" class="club-stars">★★★★★</div>
                 </div>
                 <button id="awayNext" class="arrow-btn" aria-label="下一支客队">▶</button>
               </div>
               <div class="picker-meta">
-                <span id="awayStadium">蓝崖云顶体育场</span>
+                <span id="awayStadium">伯纳乌球场</span>
                 <select id="awayFormation" class="mini-select" aria-label="客队阵型">
                   <option value="4-3-3">4-3-3 边路突击</option>
                   <option value="4-4-2">4-4-2 经典平行</option>
@@ -286,7 +313,7 @@
           <span id="stAwayScore">0</span>
         </div>
         <div class="ss-side">
-          <span id="stAwayName">蓝崖</span>
+          <span id="stAwayName">皇家马德里</span>
           <span id="stAwaySwatch" class="sb-swatch"></span>
         </div>
       </div>
